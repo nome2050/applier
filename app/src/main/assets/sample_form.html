@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acme Corp – Apply</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#000;color:#eee;margin:0;padding:20px}
+  h1{font-size:20px} .step{display:none} .step.on{display:block}
+  label{display:block;margin:14px 0 6px;font-size:14px;color:#bbb}
+  input[type=text],input[type=email],input[type=tel],input[type=url],input[type=number],select,textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #333;background:#111;color:#fff;font-size:16px}
+  .opt{display:inline-block;margin-right:16px;color:#ddd} button{margin-top:22px;padding:12px 22px;border-radius:24px;border:0;background:#3e91ff;color:#fff;font-size:16px}
+  .back{background:#222;margin-right:8px}
+</style></head>
+<body>
+<h1>Android Engineer · Acme Corp</h1>
+<form id="f" onsubmit="return false">
+  <div class="step on" data-step="1">
+    <h2>Contact</h2>
+    <label for="fn">First name *</label><input id="fn" name="first_name" type="text" required>
+    <label for="ln">Last name *</label><input id="ln" name="last_name" type="text" required>
+    <label for="em">Email *</label><input id="em" name="email" type="email" required>
+    <label for="ph">Phone</label><input id="ph" name="phone" type="tel">
+    <label for="lo">Current location (city) *</label><input id="lo" name="city" type="text" required>
+    <label for="li">LinkedIn profile</label><input id="li" name="linkedin" type="url">
+    <button type="button" onclick="go(2)">Next</button>
+  </div>
+  <div class="step" data-step="2">
+    <h2>Experience</h2>
+    <label for="cc">Current company</label><input id="cc" name="company" type="text">
+    <label for="yo">Years of professional experience *</label><input id="yo" name="years" type="number" required>
+    <label for="cv">Resume *</label><input id="cv" name="resume" type="file" required>
+    <label for="sal">Expected salary</label><input id="sal" name="salary" type="text">
+    <label for="np">Notice period</label>
+    <select id="np" name="notice"><option value="">Select…</option><option>Immediately</option><option>2 weeks</option><option>1 month</option><option>3 months</option></select>
+    <fieldset style="border:0;padding:0;margin:14px 0"><legend style="color:#bbb;font-size:14px">Are you legally authorized to work in the US? *</legend>
+      <label class="opt"><input type="radio" name="auth" value="y" required> Yes</label>
+      <label class="opt"><input type="radio" name="auth" value="n"> No</label></fieldset>
+    <label for="sp">Will you now or in the future require visa sponsorship? *</label>
+    <select id="sp" name="sponsor" required><option value="">Select…</option><option>Yes</option><option>No</option></select>
+    <button type="button" class="back" onclick="go(1)">Back</button><button type="button" onclick="go(3)">Continue</button>
+  </div>
+  <div class="step" data-step="3">
+    <h2>Final questions</h2>
+    <label for="cl">Cover letter</label><textarea id="cl" name="cover" rows="5"></textarea>
+    <label for="q1">What is a project you're proudest of, and why? *</label><textarea id="q1" name="q_proud" rows="4" required></textarea>
+    <button type="button" class="back" onclick="go(2)">Back</button><button type="button" id="submit" onclick="done()">Submit application</button>
+  </div>
+  <div class="step" data-step="4"><h2>Thank you</h2><p>Your application has been received.</p></div>
+</form>
+<script>
+  function go(n){
+    var cur=document.querySelector('.step.on'), inputs=cur.querySelectorAll('input,select,textarea');
+    if(n>+cur.dataset.step){ for(var i=0;i<inputs.length;i++){ if(!inputs[i].checkValidity()){ inputs[i].reportValidity&&inputs[i].reportValidity(); return; } } }
+    cur.classList.remove('on'); document.querySelector('[data-step="'+n+'"]').classList.add('on'); window.scrollTo(0,0);
+  }
+  function done(){
+    var cur=document.querySelector('.step.on'), inputs=cur.querySelectorAll('input,select,textarea');
+    for(var i=0;i<inputs.length;i++){ if(!inputs[i].checkValidity()) return; }
+    window.__submitted={}; new FormData(document.getElementById('f')).forEach(function(v,k){window.__submitted[k]=(v&&v.name!==undefined)?('file:'+v.name):v;});
+    go(4);
+  }
+</script>
+</body></html>
