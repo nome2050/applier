@@ -1,0 +1,4 @@
+<!doctype html><html><body style="font-family:sans-serif"><h1>Apply</h1><form onsubmit="return false">
+<label for="fn">First name *</label><br><input id="fn" required><br><label for="em">Email *</label><br><input id="em" type="email" required><br>
+<label for="ph">Phone (digits only) *</label><br><input id="ph" type="tel" required pattern="[0-9]{10,15}" title="digits only"><br>
+<button type="button" onclick="if(![fn,em,ph].every(function(x){return x.checkValidity()}))return;window.__submitted={a:fn.value,b:em.value,p:ph.value};document.body.innerHTML='<h2>Thank you</h2><p>Application received.</p>'">Submit application</button></form></body></html>

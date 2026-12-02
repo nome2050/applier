@@ -1,0 +1,4 @@
+<!doctype html><html><body style="font-family:sans-serif"><h1>Apply</h1><form onsubmit="return false">
+<label for="fn">First name *</label><br><input id="fn" required><br><label for="em">Email *</label><br><input id="em" type="email" required><br>
+<label><input type="checkbox" id="c" required> I agree to the arbitration agreement and data processing terms *</label><br>
+<button type="button" onclick="if(!c.checked||!fn.value||!em.value)return;window.__submitted={a:fn.value,b:em.value,consent:c.checked};document.body.innerHTML='<h2>Thank you</h2><p>Application received.</p>'">Submit application</button></form></body></html>

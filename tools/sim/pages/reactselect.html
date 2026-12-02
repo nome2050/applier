@@ -1,0 +1,43 @@
+<!doctype html><html><head><style>.select__menu{border:1px solid #888;position:absolute;background:#fff}.select__option{padding:4px 10px}.select__control{border:1px solid #999;display:flex;width:260px;min-height:30px}.select__input{width:4px;border:0;outline:0}</style></head>
+<body style="font-family:sans-serif"><h1>Greenhouse-style form (react-select dropdowns)</h1>
+<form onsubmit="return false" id="f"><div id="root"></div></form>
+<script>
+/* DOM/ARIA pattern copied from the real Greenhouse form: label[for] + input[role=combobox] inside .select__control,
+   an invisible opacity:0 'requiredInput' shadow input, a menu that only exists while open, options picked by click. */
+var vals={};
+function text(id,label,req,type){ return '<div class="field-wrapper"><label for="'+id+'">'+label+(req?' <span aria-hidden="true">*</span>':'')+'</label><br><input class="input" id="'+id+'" '+(type?'type="'+type+'" ':'type="text" ')+(req?'required ':'')+'aria-label="'+label+'"></div>'; }
+function select(id,label,req,opts){ return '<div class="select"><label id="'+id+'-label" for="'+id+'">'+label+(req?' <span aria-hidden="true">*</span>':'')+'</label><div class="select__container" data-opts=\''+JSON.stringify(opts)+'\'><div class="select__control"><div class="select__value-container"><div class="select__placeholder">Select...</div><input class="select__input" id="'+id+'" type="text" role="combobox" aria-haspopup="true" aria-expanded="false" aria-autocomplete="list" aria-labelledby="'+id+'-label" aria-required="'+!!req+'"></div></div>'+(req?'<input class="requiredInput" tabindex="-1" required style="opacity:0;position:absolute;width:260px;height:20px;pointer-events:none" value="">':'')+'</div></div>'; }
+document.getElementById('root').innerHTML=
+  text('first_name','First Name',1)+text('last_name','Last Name',1)+text('email','Email',1,'email')+text('phone','Phone',0,'tel')+
+  '<div><label for="resume">Resume/CV *</label><br><input type="file" id="resume" class="visually-hidden" required></div>'+
+  select('country','Country',1,['United States','Canada','United Kingdom','Germany','India'])+
+  select('q_visa','Do you require visa sponsorship?',1,['Yes','No'])+
+  select('q_auth','Are you legally authorized to work in the United States?',1,['Yes','No'])+
+  select('gender','Gender',0,['Female','Male','Non-binary','Decline to self-identify'])+
+  select('veteran','Veteran Status',1,['I am a veteran','I am not a veteran','I do not wish to answer'])+
+  select('location','Location (City)',1,[])+
+  '<button id="submit">Submit Application</button>';
+var open=null;
+function closeMenu(){ document.querySelectorAll('.select__menu').forEach(function(m){m.remove()}); document.querySelectorAll('.select__input').forEach(function(i){i.setAttribute('aria-expanded','false')}); open=null; }
+document.querySelectorAll('.select__control').forEach(function(ctrl){
+  var cont=ctrl.parentElement, input=ctrl.querySelector('input'), opts=JSON.parse(cont.dataset.opts);
+  function openMenu(){ if(open===input) return; closeMenu(); open=input; input.setAttribute('aria-expanded','true');
+    var m=document.createElement('div'); m.className='select__menu'; m.id=input.id+'-listbox'; m.setAttribute('role','listbox');
+    opts.forEach(function(o){ var d=document.createElement('div'); d.className='select__option'; d.setAttribute('role','option'); d.textContent=o; d.onclick=function(){ vals[input.id]=o; ctrl.querySelector('.select__placeholder').textContent=o; cont.querySelectorAll('.requiredInput').forEach(function(r){r.removeAttribute('required')}); closeMenu(); }; m.appendChild(d); });
+    cont.appendChild(m); }
+  ctrl.addEventListener('mousedown',function(e){ openMenu(); });           // react-select opens on mousedown only
+  input.addEventListener('keydown',function(e){ if(e.key==='ArrowDown') openMenu(); if(e.key==='Escape') closeMenu(); });
+});
+var CITIES=['Austin, TX, USA','Austin, MN, USA','Boston, MA, USA','Berlin, Germany'];
+(function(){ var inp=document.getElementById('location'), ctrl=inp.closest('.select__control'), cont=ctrl.parentElement;
+  inp.addEventListener('input',function(){ cont.querySelectorAll('.select__menu').forEach(function(m){m.remove()}); var v=inp.value.toLowerCase(); if(!v) return;
+    setTimeout(function(){ var m=document.createElement('div'); m.className='select__menu'; m.id='location-listbox'; m.setAttribute('role','listbox');
+      CITIES.filter(function(c){return c.toLowerCase().indexOf(v)===0}).forEach(function(o){ var d=document.createElement('div'); d.className='select__option'; d.setAttribute('role','option'); d.textContent=o; d.onclick=function(){ vals.location=o; inp.value=''; ctrl.querySelector('.select__placeholder').textContent=o; cont.querySelectorAll('.requiredInput').forEach(function(r){r.removeAttribute('required')}); m.remove(); }; m.appendChild(d); });
+      cont.appendChild(m); },200); }); })();
+document.getElementById('submit').onclick=function(){
+  var f=document.getElementById('f'); var bad=[...f.querySelectorAll('input[required]')].filter(function(i){return i.type==='file'?!i.files.length:!i.value});
+  if(bad.length) return;
+  window.__submitted={first:first_name.value,last:last_name.value,email:email.value,phone:phone.value,resume:resume.files[0]&&resume.files[0].name,sel:vals};
+  document.body.innerHTML='<h2>Thank you</h2><p>Your application has been received.</p>';
+};
+</script></body></html>

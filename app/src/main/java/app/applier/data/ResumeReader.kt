@@ -6,6 +6,14 @@ import java.util.zip.ZipInputStream
 
 /** Extracts plain text from resumes. TXT/MD and DOCX work on-device; PDF is handled by the AI parser later. */
 object ResumeReader {
+    /** Keeps a private copy of the ORIGINAL file (PDF/DOCX/TXT): that is what gets uploaded to job sites, not the extracted text. */
+    fun copyOriginal(ctx: Context, uri: Uri, name: String): String {
+        val dir = java.io.File(ctx.filesDir, "resume").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+        val out = java.io.File(dir, name.replace(Regex("[^A-Za-z0-9._-]"), "_"))
+        ctx.contentResolver.openInputStream(uri)?.use { i -> out.outputStream().use { i.copyTo(it) } }
+        return out.absolutePath
+    }
+
     fun read(ctx: Context, uri: Uri, name: String): String? {
         val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
         return when {

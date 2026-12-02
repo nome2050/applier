@@ -77,7 +77,7 @@ object HeuristicResumeParserSync {
 }
 
 /** In-memory model of the 3-step sample form, so the agent loop is tested without a device. */
-class FakeDriver(private val captcha: Boolean = false) : FormDriver {
+class FakeDriver(private val blocker: Blocker? = null) : FormDriver {
     val values = mutableMapOf<String, String>()
     var step = 1; var submitted = false; var resumeAttached = false
     private fun fld(l: String, t: FieldType = FieldType.TEXT, req: Boolean = true, o: List<String> = emptyList()) = FormField(l, l, t, req, o)
@@ -88,7 +88,7 @@ class FakeDriver(private val captcha: Boolean = false) : FormDriver {
             fld("Will you now or in the future require visa sponsorship?", FieldType.SELECT, o = listOf("Yes", "No"))),
         3 to listOf(fld("Cover letter", FieldType.TEXTAREA, req = false), fld("What is a project you're proudest of, and why?", FieldType.TEXTAREA)),
     )
-    override suspend fun blocker() = if (captcha) Blocker.CAPTCHA else null
+    override suspend fun blocker() = blocker
     override suspend fun readFields() = steps.getValue(step)
     override suspend fun fill(field: FormField, value: String) { values[field.label] = value }
     override suspend fun attachResume(field: FormField, fileName: String, bytes: ByteArray) { resumeAttached = true }
@@ -130,10 +130,17 @@ class FormAgentTest {
         assertTrue(agent(d2).run(ApplicantContext(profile), autoSubmit = true) is AgentResult.NeedsInput)
         assertFalse(d2.submitted)
     }
-    @Test fun captchaIsHandedToTheHuman() = runTest {
-        val d = FakeDriver(captcha = true)
-        val r = agent(d).run(ApplicantContext(profile), autoSubmit = true)
+    @Test fun captchaIsDeferredToTheEndAfterEverythingIsFilled() = runTest {
+        val d = FakeDriver(blocker = Blocker.CAPTCHA)
+        val bank = mapOf("What is a project you're proudest of, and why?" to "Offline sync engine")
+        val r = agent(d).run(ApplicantContext(profile, bank), autoSubmit = true)
         assertEquals(Blocker.CAPTCHA, (r as AgentResult.HandOff).blocker)
+        assertEquals("Alex", d.values["First name"]); assertFalse("must not submit past a CAPTCHA", d.submitted)
+    }
+    @Test fun loginWallStopsImmediatelyWithoutTyping() = runTest {
+        val d = FakeDriver(blocker = Blocker.LOGIN)
+        val r = agent(d).run(ApplicantContext(profile), autoSubmit = true)
+        assertEquals(Blocker.LOGIN, (r as AgentResult.HandOff).blocker)
         assertTrue(d.values.isEmpty())
     }
 }

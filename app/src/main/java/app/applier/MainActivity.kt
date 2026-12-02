@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
                 val state by vm.state.collectAsStateWithLifecycle()
                 var tab by rememberSaveable { mutableStateOf(Tab.Home) }
                 var runJobId by rememberSaveable { mutableStateOf<String?>(null) }
-                val runJob: Job? = state.jobs.firstOrNull { it.id == runJobId }
+                val runJob: Job? = state.jobs.firstOrNull { it.id == runJobId } ?: state.applications.firstOrNull { it.job.id == runJobId }?.job
 
                 if (runJob != null) {
                     BackHandler { runJobId = null }

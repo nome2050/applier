@@ -53,8 +53,8 @@ fun AgentRunScreen(state: UiState, vm: AppViewModel, job: Job, onClose: () -> Un
         val s = state.settings
         val agent = FormAgent(
             mapper = vm.mapper, driver = driver,
-            resumeBytes = { state.profile.resumeText.toByteArray() },
-            pause = { delay(if (job.url.startsWith("file:")) 500L else s.pacingSeconds * 1000L) },
+            resumeBytes = { vm.resumeBytes() },
+            pause = { delay(if (job.formUrl.startsWith("file:")) 500L else s.pacingSeconds * 1000L) },
         )
         running = true; result = null
         vm.record(job.id, ApplicationStatus.IN_PROGRESS)
@@ -96,7 +96,7 @@ fun AgentRunScreen(state: UiState, vm: AppViewModel, job: Job, onClose: () -> Un
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         webViewClient = WebViewClient()
-                        loadUrl(job.url)
+                        loadUrl(job.formUrl)
                         web = this
                     }
                 }, modifier = Modifier.fillMaxSize(), onRelease = { it.destroy() })

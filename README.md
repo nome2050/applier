@@ -11,3 +11,8 @@ any application form (via WebView), fills what it is confident about, asks you a
 ## Tests
 - `gradle :app:testDebugUnitTest` – mapper, parser, matcher, agent loop (simulated form) and Compose screenshot tests (`app/build/shots`).
 - `NODE_PATH=$(npm root -g) node tools/test_agent_js.js` – runs `ap_agent.js` against the sample forms in headless Chromium.
+
+## Job discovery (`app/.../discovery`)
+Public job-board APIs (Greenhouse, Lever, Ashby), `schema.org/JobPosting` career pages, and opt-in aggregators (Remotive, Arbeitnow: link-out only).
+Greenhouse apply URLs use the `embed/job_app` form because many boards redirect their hosted URL to a company site where the form sits in a
+cross-origin iframe. See `docs/TEST_REPORT.md` for live results and `tools/sim/` for the simulations (`run.sh`, `run_live.sh`).

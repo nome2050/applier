@@ -14,6 +14,8 @@ interface FormDriver {
     suspend fun fill(field: FormField, value: String)
     suspend fun attachResume(field: FormField, fileName: String, bytes: ByteArray)
     suspend fun advance(): Advance
+    /** Labels of fields the page itself flags as invalid (after a failed Next/Submit). */
+    suspend fun invalidFields(): List<String> = emptyList()
     suspend fun submit(): Boolean
 }
 
@@ -44,6 +46,21 @@ class FormAgent(
     /** Courtesy pause between pages so we never hammer a site. */
     private val pause: suspend () -> Unit = { delay(600) },
 ) {
+    /** Sites often reject "+1 (512) 555-0142"; retry phone fields the site flagged using digits only. */
+    private suspend fun repairFormats(fields: List<FormField>, sent: MutableList<SentAnswer>, onEvent: (AgentEvent) -> Unit): Boolean {
+        val bad = driver.invalidFields().toSet()
+        var fixed = false
+        for (f in fields.filter { it.type == FieldType.TEL && it.label in bad }) {
+            val old = sent.lastOrNull { it.label == f.label }?.value ?: continue
+            val digits = old.filter { it.isDigit() }
+            if (digits.isNotEmpty() && digits != old) {
+                driver.fill(f, digits); fixed = true
+                onEvent(AgentEvent.Info("Reformatted ${f.label} for this site"))
+            }
+        }
+        return fixed
+    }
+
     suspend fun run(
         ctx: ApplicantContext,
         autoSubmit: Boolean,
@@ -53,7 +70,12 @@ class FormAgent(
         val pending = mutableListOf<FormField>()
 
         repeat(maxSteps) { step ->
-            driver.blocker()?.let { onEvent(AgentEvent.Info("Hand-off needed: $it")); return AgentResult.HandOff(it, sent) }
+            val blocker = driver.blocker()
+            // Logins and e-mail codes stop us right away. A CAPTCHA only matters at the end, so fill everything first
+            // and then hand the person a form that needs just one tap.
+            if (blocker != null && blocker != Blocker.CAPTCHA) {
+                onEvent(AgentEvent.Info("Hand-off needed: $blocker")); return AgentResult.HandOff(blocker, sent)
+            }
 
             val fields = driver.readFields()
             onEvent(AgentEvent.Page(step + 1, fields.size))
@@ -78,15 +100,24 @@ class FormAgent(
             if (pending.isNotEmpty()) return AgentResult.NeedsInput(pending.toList(), sent)
 
             pause()
-            when (driver.advance()) {
+            var adv = driver.advance()
+            if (adv == Advance.INVALID && repairFormats(fields, sent, onEvent)) adv = driver.advance()
+            when (adv) {
                 Advance.NEXT -> onEvent(AgentEvent.Info("Next page"))
                 Advance.REVIEW -> {
+                    if (blocker == Blocker.CAPTCHA || driver.blocker() == Blocker.CAPTCHA) {
+                        onEvent(AgentEvent.Info("All filled. A CAPTCHA needs you."))
+                        return AgentResult.HandOff(Blocker.CAPTCHA, sent)
+                    }
                     if (!autoSubmit) return AgentResult.ReadyToSubmit(sent)
                     return if (driver.submit()) AgentResult.Submitted(sent)
                     else AgentResult.Stuck("Submit was not confirmed by the site", sent)
                 }
                 Advance.SUBMITTED -> return AgentResult.Submitted(sent)
-                Advance.INVALID -> return AgentResult.Stuck("The form rejected one or more answers", sent)
+                Advance.INVALID -> {
+                    val bad = driver.invalidFields()
+                    return AgentResult.Stuck("The form rejected: ${bad.take(4).joinToString().ifBlank { "one or more answers" }}", sent)
+                }
                 Advance.STUCK -> return AgentResult.Stuck("Couldn't find a way to continue", sent)
             }
         }

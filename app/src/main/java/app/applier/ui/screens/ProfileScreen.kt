@@ -34,7 +34,11 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, modifier: Modifier) {
             } ?: "resume"
             val text = withContext(Dispatchers.IO) { ResumeReader.read(ctx, uri, name) }
             if (text.isNullOrBlank()) error = "Couldn't read text from $name yet. TXT, MD and DOCX work now; PDF arrives with the AI parser."
-            else { error = null; vm.importResume(text, name) }
+            else {
+                error = null
+                val path = withContext(Dispatchers.IO) { ResumeReader.copyOriginal(ctx, uri, name) }
+                vm.importResume(text, name, path)
+            }
         }
     }
     val p = state.profile

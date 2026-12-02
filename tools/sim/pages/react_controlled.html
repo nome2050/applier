@@ -1,0 +1,17 @@
+<!doctype html><html><body style="font-family:sans-serif"><h1>Controlled inputs (React-like)</h1><div id="root"></div>
+<script>
+/* Mimics React's controlled inputs + value tracker: a bare `el.value = x` is IGNORED (tracker already equals it),
+   only the native-setter + 'input' event route used by real users updates state. Validation reads STATE, not the DOM. */
+var state={first:'',last:'',email:'',phone:''}, done=false;
+function field(k,label,type){
+  var d=document.createElement('div'); d.innerHTML='<label for="'+k+'">'+label+' *</label><br>'; var i=document.createElement('input'); i.id=k; i.type=type; i.required=true;
+  var tracker=''; var native=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  Object.defineProperty(i,'value',{get:function(){return native.get.call(i)},set:function(v){tracker=String(v);native.set.call(i,v)},configurable:true});
+  i.addEventListener('input',function(){ var v=native.get.call(i); if(v===tracker) return; tracker=v; state[k]=v; render(); });
+  d.appendChild(i); return d;
+}
+function render(){ document.getElementById('st').textContent=JSON.stringify(state); document.getElementById('go').disabled=!(state.first&&state.last&&/@/.test(state.email)&&state.phone); }
+var r=document.getElementById('root');
+[['first','First name','text'],['last','Last name','text'],['email','Email','email'],['phone','Phone','tel']].forEach(function(f){r.appendChild(field(f[0],f[1],f[2]))});
+r.insertAdjacentHTML('beforeend','<pre id="st"></pre><button id="go" disabled onclick="window.__submitted=state;document.body.innerHTML=\'<h2>Thank you</h2><p>Your application has been received.</p>\'">Submit application</button>');
+</script></body></html>
