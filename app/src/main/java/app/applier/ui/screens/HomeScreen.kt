@@ -26,17 +26,23 @@ fun HomeScreen(
         subtitle = if (ready) "Your search at a glance" else "Add your resume to get started",
         modifier = modifier,
     ) {
-        if (!ready) item {
-            ApCard(color = Ap.BlueSoft, onClick = goProfile) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.UploadFile, null, tint = Ap.Blue, modifier = Modifier.size(32.dp))
-                    Spacer(Modifier.width(16.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Upload your resume", style = MaterialTheme.typography.titleMedium, color = Ap.Text)
-                        Text("One resume is all it takes. Applier reads it and fills every application for you.",
-                            style = MaterialTheme.typography.bodyMedium, color = Ap.TextDim)
-                    }
-                }
+        val steps = listOf(
+            Triple("Add your resume", "Applier reads it once and builds your profile", ready),
+            Triple("Choose your roles", "Tell it what you are looking for", ready && state.prefs.titles.isNotEmpty()),
+            Triple("Find jobs", "Search company job boards", state.jobs.any { it.ats != "DEMO" }),
+            Triple("Let the agent fill a form", "It answers from your profile and asks when unsure", state.applications.isNotEmpty()),
+            Triple("You press Submit", "CAPTCHAs, logins and the final tap are yours", state.applied > 0),
+            Triple("Track everything", "Every answer sent is saved", state.applied > 0),
+        )
+        val current = steps.indexOfFirst { !it.third }
+        if (current != -1) item {
+            SectionLabel("Your journey · step ${current + 1} of ${steps.size}")
+            steps.forEachIndexed { i, (t, d, done) ->
+                GroupRow(i, steps.size, t, d,
+                    if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                    if (done) Ap.Green else if (i == current) Ap.Blue else Ap.TextDim,
+                    trailing = { if (i == current) Pill("Next", Ap.Blue, Ap.BlueSoft) },
+                    onClick = if (i == current) ({ if (i <= 1) goProfile() else goJobs() }) else null)
             }
             Spacer(Modifier.height(12.dp))
         }
