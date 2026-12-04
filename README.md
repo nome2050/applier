@@ -18,7 +18,7 @@ Upload your resume once. Applier finds jobs on company job boards and fills the 
 3. Open Applier and follow the six-step journey on the Home screen.
 
 Needs Android 8.0 or newer (built for the latest Android, AMOLED black, One UI style).
-Every push to `main` and every tag like `v0.2.0` builds a new APK automatically (see [Builds](#builds-and-releases)).
+Every push to the default branch and every tag like `v0.2.0` builds a new APK automatically (see [Builds](#builds-and-releases)).
 You can also grab the APK of any build from the **Actions** tab, under the run's "Applier-apk" artifact.
 
 ## How it works (the story)
@@ -42,9 +42,9 @@ GitHub Actions (`.github/workflows/android.yml`) runs on every push and pull req
 1. unit tests (resume parser, field mapper, job matcher, agent loop, job discovery, storage, screenshots),
 2. a signed release APK,
 3. the APK and test reports as downloadable artifacts,
-4. on `main` or a `v*` tag, a GitHub Release with the APK attached.
+4. on the default branch or a `v*` tag, a GitHub Release with the APK attached.
 
-To ship an update: merge to `main` (or `git tag v0.2.0 && git push --tags`), wait for the green run, install the new APK over the old one.
+To ship an update: merge to the default branch (or `git tag v0.2.0 && git push --tags`), wait for the green run, install the new APK over the old one.
 
 ## What works today
 
