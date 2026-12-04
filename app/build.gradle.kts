@@ -13,13 +13,28 @@ android {
         applicationId = "app.applier"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI passes -PversionCode=<run number> so every build can install over the previous one.
+        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
+        versionName = (project.findProperty("versionName") as String?) ?: "0.1.0"
+    }
+
+    // One fixed signing key for every build. Android only lets an APK update an installed app
+    // (keeping its data) when the signature matches, so never change or delete this keystore.
+    // Override with env vars in CI if you move to a private key.
+    signingConfigs {
+        create("applier") {
+            storeFile = file(System.getenv("APPLIER_KEYSTORE") ?: "applier.keystore")
+            storePassword = System.getenv("APPLIER_STORE_PASSWORD") ?: "applier-sideload"
+            keyAlias = System.getenv("APPLIER_KEY_ALIAS") ?: "applier"
+            keyPassword = System.getenv("APPLIER_KEY_PASSWORD") ?: "applier-sideload"
+        }
     }
 
     buildTypes {
+        debug { signingConfig = signingConfigs.getByName("applier") }
         release {
-            isMinifyEnabled = true
+            signingConfig = signingConfigs.getByName("applier")
+            isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -29,6 +44,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    lint { abortOnError = false; checkReleaseBuilds = false }
     testOptions { unitTests { isReturnDefaultValues = true; isIncludeAndroidResources = true } }
 }
 

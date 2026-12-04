@@ -1,0 +1,390 @@
+<title>Applier Story</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: one chapter at a time. Plain-language story on the left, a working AMOLED phone on the right (stacked on mobile).
+   Page chrome follows the viewer's theme; the phone is always true-black, like the real app. */
+:root{
+  --bg:#f2f4f9; --panel:#ffffff; --fg:#0b1220; --dim:#556070; --line:#d9dfea; --accent:#1f6fe0; --accent-ink:#ffffff; --soft:#e4eeff; --ok:#12805a;
+  --frame:#cfd5e1; --frame-edge:#9aa3b5; --shadow:0 30px 60px -30px rgba(20,40,90,.45);
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif; --text:Inter,"Segoe UI",system-ui,Roboto,sans-serif;
+  /* phone (constant: the real app is true black) */
+  --p-bg:#000; --p-card:#151517; --p-card2:#1e1e21; --p-stroke:#2a2a2e; --p-text:#f2f2f4; --p-dim:#9a9aa2;
+  --p-blue:#3e91ff; --p-blue-soft:#12294a; --p-green:#35c97b; --p-green-soft:#0e2a1d; --p-amber:#ffb547; --p-amber-soft:#33260c; --p-red:#ff5c5c;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#05070b; --panel:#0e131c; --fg:#eef2f9; --dim:#9aa6b8; --line:#1d2635; --accent:#5aa2ff; --accent-ink:#04101f; --soft:#10223d; --ok:#41d79b;
+  --frame:#1b2230; --frame-edge:#2b3548; --shadow:0 30px 60px -30px rgba(0,0,0,.9); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#05070b; --panel:#0e131c; --fg:#eef2f9; --dim:#9aa6b8; --line:#1d2635; --accent:#5aa2ff; --accent-ink:#04101f; --soft:#10223d; --ok:#41d79b;
+  --frame:#1b2230; --frame-edge:#2b3548; --shadow:0 30px 60px -30px rgba(0,0,0,.9); color-scheme:dark}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--text);font-size:16px;line-height:1.55;
+  padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.02em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* ---- header ---- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:6px 22px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:20px}
+.brand i{width:30px;height:30px;border-radius:9px;background:#000;display:grid;place-items:center}
+.brand svg{width:18px;height:18px}
+.lede{max-width:46ch;color:var(--dim);margin:0}
+.intro{display:grid;gap:10px;padding-bottom:22px}
+.intro h1{font-size:clamp(30px,5.4vw,52px);line-height:1.04;font-weight:700;max-width:18ch}
+
+/* ---- chapter chips ---- */
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;margin-bottom:18px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:9px 16px 9px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:500;font-size:14px}
+.chip b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--line);color:var(--dim)}
+.chip[aria-current="step"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip[aria-current="step"] b{background:rgba(255,255,255,.25);color:inherit}
+.chip.done b{background:var(--ok);color:#fff}
+
+/* ---- stage ---- */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:48px;align-items:start}
+.copy{display:grid;gap:18px;align-content:start;min-width:0}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.copy h2{font-size:clamp(28px,4.4vw,44px);line-height:1.06;font-weight:700}
+.copy p{margin:0;max-width:50ch;font-size:18px}
+.you{display:grid;gap:8px;padding:16px 18px;border-radius:18px;background:var(--soft);max-width:50ch}
+.you strong{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.you span{font-size:16px}
+.nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.btn{border:0;border-radius:999px;padding:13px 22px;font-weight:600;background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.btn[disabled]{opacity:.4;cursor:default}
+.hint{font-size:14px;color:var(--dim)}
+
+/* ---- phone ---- */
+.device{width:100%;max-width:372px;justify-self:center;border-radius:54px;padding:11px;background:var(--frame);border:1px solid var(--frame-edge);box-shadow:var(--shadow);position:relative}
+.glass{height:740px;border-radius:44px;background:var(--p-bg);overflow:hidden;position:relative;color:var(--p-text);font-family:var(--text);display:flex;flex-direction:column}
+.cam{position:absolute;top:12px;left:50%;width:12px;height:12px;border-radius:50%;background:#1a1a1d;transform:translateX(-50%);z-index:5}
+.sb{display:flex;justify-content:space-between;padding:12px 28px 0;font-size:12px;font-weight:600;color:var(--p-text);height:34px}
+.screen{flex:1;overflow-y:auto;scrollbar-width:none;padding:6px 14px 18px;display:none}
+.screen::-webkit-scrollbar{display:none}
+.screen.on{display:block}
+.pt{padding:26px 8px 14px}
+.pt h3{font-size:34px;line-height:1.1;font-weight:600;color:var(--p-text);letter-spacing:-.01em;font-family:var(--text)}
+.pt p{margin:2px 0 0;font-size:13px;color:var(--p-dim)}
+.pc{background:var(--p-card);border-radius:26px;padding:16px;margin-bottom:10px}
+.pc h4{margin:0 0 2px;font-size:16px;font-weight:600;color:var(--p-text);font-family:var(--text)}
+.pc p,.pc small{margin:0;font-size:13px;color:var(--p-dim);line-height:1.4}
+.sec{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--p-blue);padding:14px 10px 6px}
+.row{display:flex;align-items:center;gap:12px;background:var(--p-card);padding:12px 16px;margin-bottom:2px}
+.row:first-of-type{border-radius:24px 24px 6px 6px}.row:last-of-type{border-radius:6px 6px 24px 24px}.row:only-of-type{border-radius:24px}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:15px;font-weight:600;color:var(--p-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t span{font-size:12.5px;color:var(--p-dim)}
+.ico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--p-blue-soft);color:var(--p-blue);font-size:15px;flex:0 0 auto}
+.pill{display:inline-block;padding:4px 11px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.pb{background:var(--p-blue-soft);color:var(--p-blue)}.pg{background:var(--p-green-soft);color:var(--p-green)}.pa{background:var(--p-amber-soft);color:var(--p-amber)}.pn{background:var(--p-card2);color:var(--p-dim)}
+.pbtn{width:100%;height:50px;border:0;border-radius:99px;background:var(--p-blue);color:#fff;font-weight:600;font-size:15px;margin-top:10px}
+.pbtn.soft{background:transparent;border:1px solid var(--p-stroke);color:var(--p-blue);height:44px}
+.pbtn.green{background:var(--p-green);color:#04170d}
+.pbtn[disabled]{background:var(--p-card2);color:var(--p-dim)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.field{margin-top:10px}.field label{display:block;font-size:12px;color:var(--p-dim);margin:0 4px 5px}
+.in{width:100%;background:var(--p-bg);border:1px solid var(--p-stroke);border-radius:16px;color:var(--p-text);padding:11px 14px;font:inherit;font-size:14px}
+.in:focus{outline:2px solid var(--p-blue);border-color:transparent}
+textarea.in{resize:none;height:76px}
+.sw{position:relative;width:50px;height:30px;border-radius:99px;background:var(--p-card2);border:1px solid var(--p-stroke);flex:0 0 auto;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--p-dim);transition:transform .2s,background .2s}
+.sw[aria-checked="true"]{background:var(--p-blue);border-color:var(--p-blue)}.sw[aria-checked="true"]::after{transform:translateX(20px);background:#fff}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--p-bg);border-radius:99px;padding:4px;margin-top:10px}
+.seg button{border:0;border-radius:99px;padding:10px 6px;background:transparent;color:var(--p-dim);font-size:13px;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--p-blue-soft);color:var(--p-blue)}
+input[type=range]{width:100%;accent-color:var(--p-blue);margin:8px 0 0}
+.line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ring{position:relative;width:46px;height:46px;flex:0 0 auto}.ring svg{width:46px;height:46px;transform:rotate(-90deg)}.ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--p-text)}
+.jobs .pc{padding:14px 16px;cursor:pointer;border:1px solid transparent}.jobs .pc.sel{border-color:var(--p-blue)}
+.fade{animation:in .45s ease both}@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.log{font-size:12.5px;line-height:1.55;color:var(--p-dim);max-height:116px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.log .ok{color:var(--p-green)}.log .ask{color:var(--p-amber)}
+.web{background:#0b0b0d;border:1px solid var(--p-stroke);border-radius:22px;padding:12px;margin-bottom:10px}
+.web .u{font-size:11px;color:var(--p-dim);margin-bottom:6px;display:flex;gap:6px;align-items:center}
+.web .f{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.web .f div{background:#121214;border:1px solid var(--p-stroke);border-radius:10px;padding:5px 8px;min-height:36px}
+.web .f div.w{grid-column:1/-1}
+.web .f small{display:block;font-size:9.5px;color:var(--p-dim);line-height:1.2}
+.web .f em{display:block;font-style:normal;font-size:12px;color:var(--p-text);min-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.web .f div.filled{border-color:#1c4a33}.web .f div.active{border-color:var(--p-blue)}.web .f div.ask{border-color:var(--p-amber)}
+.cap{display:flex;align-items:center;gap:12px;background:#fafafa;color:#222;border-radius:10px;padding:12px 14px;margin-top:8px}
+.cap button{width:26px;height:26px;border:2px solid #888;border-radius:5px;background:#fff;display:grid;place-items:center;padding:0;color:#12805a;font-weight:800}
+.nb{display:flex;justify-content:space-around;padding:10px 6px 16px;background:var(--p-bg);border-top:1px solid #111}
+.nb span{display:grid;justify-items:center;gap:3px;font-size:10px;color:var(--p-dim)}.nb span.on{color:var(--p-text)}
+.nb svg{width:22px;height:22px}.nb .on svg{color:var(--p-blue)}
+.nb i{display:block;width:54px;height:30px;border-radius:99px;background:transparent;display:grid;place-items:center}.nb .on i{background:var(--p-blue-soft)}
+.toast{position:absolute;left:18px;right:18px;bottom:76px;background:var(--p-card2);border:1px solid var(--p-stroke);border-radius:20px;padding:12px 16px;font-size:13px;color:var(--p-text);z-index:4;animation:in .35s ease both}
+
+/* ---- limits ---- */
+.limits{margin-top:56px;display:grid;gap:14px}
+.limits h2{font-size:clamp(24px,3.6vw,34px)}
+.tbl{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--panel)}
+.tr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.7fr) minmax(0,2fr);gap:14px;padding:14px 18px;border-top:1px solid var(--line);align-items:center}
+.tr:first-child{border-top:0}.tr .d{color:var(--dim);font-size:15px}
+.tag{justify-self:start;padding:3px 12px;border-radius:99px;font-size:13px;font-weight:600}
+.tag.g{background:rgba(18,128,90,.14);color:var(--ok)}.tag.a{background:rgba(214,138,0,.16);color:#a56500}.tag.r{background:rgba(120,130,150,.18);color:var(--dim)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tag.a{color:#ffb547}}
+:root[data-theme="dark"] .tag.a{color:#ffb547}
+@media (max-width:900px){.stage{grid-template-columns:minmax(0,1fr);gap:28px}.copy p{font-size:17px}.tr{grid-template-columns:1fr;gap:4px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><i><svg viewBox="0 0 24 24" fill="#3e91ff"><path d="M12 3l7 15h-3l-1.2-3H9.2L8 18H5zm0 6.4L10.3 13h3.4z"/></svg></i>Applier</div>
+    <span class="hint">Interactive walkthrough · tap everything on the phone</span>
+  </header>
+
+  <div class="intro">
+    <h1>Upload your resume once. Applier does the form-filling.</h1>
+    <p class="lede">Follow Maya, an Android engineer, from her first screen to a submitted application. You stay in charge of every step that matters.</p>
+  </div>
+
+  <nav class="chips" id="chips" aria-label="Chapters"></nav>
+
+  <div class="stage">
+    <section class="copy" id="copy" aria-live="polite"></section>
+
+    <div class="device" aria-label="Applier app preview">
+      <div class="glass">
+        <div class="cam"></div>
+        <div class="sb"><span>9:41</span><span>5G ▮▮▮</span></div>
+
+        <!-- 1 RESUME -->
+        <div class="screen" data-s="0">
+          <div class="pt"><h3>Profile</h3><p>Your resume powers every application</p></div>
+          <div class="pc" id="s0drop">
+            <h4>No resume yet</h4><p>Word or text works today. PDF reading arrives with the AI step.</p>
+            <button class="pbtn" id="s0btn">Upload resume</button>
+            <button class="pbtn soft" id="s0sample">Use Maya's sample resume</button>
+          </div>
+          <div id="s0out" hidden>
+            <div class="pc"><div class="line"><div><h4 id="s0file">maya_chen_resume.docx</h4><p id="s0status">Reading…</p></div><span class="pill pb">On this phone only</span></div></div>
+            <div class="sec">What Applier will use</div>
+            <div id="s0rows"></div>
+            <div class="sec">Skills</div>
+            <div class="pc"><div class="tags" id="s0skills"></div></div>
+          </div>
+        </div>
+
+        <!-- 2 GOALS -->
+        <div class="screen" data-s="1">
+          <div class="pt"><h3>Your search</h3><p>Set it once, change it any time</p></div>
+          <div class="pc"><h4>Roles you want</h4>
+            <div class="tags" id="s1roles"></div>
+            <div class="field"><label for="s1add">Add a role</label><input class="in" id="s1add" placeholder="e.g. Kotlin Engineer" autocomplete="off"></div>
+            <div class="line" style="margin-top:14px"><span style="font-size:14px">Remote only</span><button class="sw" id="s1remote" role="switch" aria-checked="false" aria-label="Remote only"></button></div>
+          </div>
+          <div class="pc"><h4>How much control?</h4>
+            <div class="seg" id="s1mode"><button aria-pressed="true" data-m="review">I press Submit</button><button aria-pressed="false" data-m="auto">Submit for me</button></div>
+            <p id="s1modeTxt" style="margin-top:10px">Applier fills everything, then waits for you. Recommended.</p>
+          </div>
+          <div class="pc"><div class="line"><h4>Applications per day</h4><span class="pill pb" id="s1capv">10</span></div>
+            <input type="range" id="s1cap" min="1" max="40" value="10" aria-label="Applications per day">
+            <p>A steady pace keeps you a polite visitor on every site.</p></div>
+          <div class="pc"><div class="line"><div><h4>Optional diversity questions</h4><p>Answer “prefer not to say”. Off means Applier asks you.</p></div><button class="sw" id="s1eeo" role="switch" aria-checked="false" aria-label="Decline optional questions"></button></div></div>
+        </div>
+
+        <!-- 3 FIND -->
+        <div class="screen" data-s="2">
+          <div class="pt"><h3>Jobs</h3><p id="s2note">Ready to search</p></div>
+          <div class="pc"><h4>Roles</h4><p id="s2roles">Android Developer, Mobile Engineer</p>
+            <button class="pbtn" id="s2go">Search company job boards</button></div>
+          <div id="s2list" class="jobs"></div>
+        </div>
+
+        <!-- 4 FILL -->
+        <div class="screen" data-s="3">
+          <div class="pt" style="padding-bottom:8px"><h3 id="s3co" style="font-size:26px">Coinbase</h3><p id="s3role">Senior Software Engineer, Native Mobile</p></div>
+          <div class="web" aria-label="Application form">
+            <div class="u">🔒 job-boards.greenhouse.io/embed/job_app</div>
+            <div class="f" id="s3form"></div>
+          </div>
+          <div class="pc" style="padding:12px 16px"><div class="line"><h4>Agent</h4><span class="pill pn" id="s3state">Ready</span></div><div class="log" id="s3log" role="log"></div></div>
+          <div class="pc fade" id="s3ask" hidden style="border:1px solid var(--p-amber)">
+            <h4 style="color:var(--p-amber)">Needs you, just this once</h4><p id="s3q">Why do you want to work here?</p>
+            <div class="field"><textarea class="in" id="s3ans" aria-label="Your answer" placeholder="Type your answer">I build Android apps for millions of people and want to do it where reliability matters.</textarea></div>
+            <button class="pbtn" id="s3save">Save answer & continue</button></div>
+          <button class="pbtn" id="s3go">Start agent</button>
+        </div>
+
+        <!-- 5 YOU -->
+        <div class="screen" data-s="4">
+          <div class="pt"><h3>Almost done</h3><p id="s4sub">Everything is filled in</p></div>
+          <div class="pc"><h4>What Applier filled</h4><p id="s4sum">11 answers from your profile, 1 from you</p>
+            <div class="tags"><span class="pill pn">Name</span><span class="pill pn">Email</span><span class="pill pn">Phone</span><span class="pill pn">Resume file</span><span class="pill pn">Visa: No</span><span class="pill pa">Your answer</span></div></div>
+          <div class="pc"><h4>One step only a person can do</h4><p>The site asks you to prove you're human. Applier never tries to get around this.</p>
+            <div class="cap"><button id="s4cap" aria-label="I am not a robot" aria-pressed="false"></button><span style="font-size:14px">I'm not a robot</span></div></div>
+          <button class="pbtn green" id="s4sub2" disabled>Submit application</button>
+          <div class="pc" style="margin-top:12px"><h4>Applier never…</h4><p>…submits in review mode without your tap<br>…ticks legal agreements for you<br>…types into a login page<br>…answers a question it isn't sure about</p></div>
+        </div>
+
+        <!-- 6 TRACK -->
+        <div class="screen" data-s="5">
+          <div class="pt"><h3>Applications</h3><p id="s5sub">4 tracked</p></div>
+          <div class="sec" style="padding-top:0">Needs you</div>
+          <div id="s5a"></div>
+          <div class="sec">In queue</div>
+          <div id="s5q"></div>
+          <div class="sec">Applied</div>
+          <div id="s5d"></div>
+          <div class="pc" style="margin-top:12px"><h4>What you told them</h4><p>Tap any application to see every answer that was sent.</p></div>
+        </div>
+
+        <div class="nb" id="nb" aria-hidden="true"></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="limits" aria-labelledby="lim">
+    <h2 id="lim">Where it works today</h2>
+    <div class="tbl" id="tbl"></div>
+    <p class="hint">Based on a live check of 28 company job boards and 13 real application forms. Nothing was submitted during testing.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var sleep=function(ms){return new Promise(function(r){setTimeout(r,reduce?0:ms)})};
+  var CH=[
+   {id:'resume',name:'Resume',h:'Give it your resume once.',p:'Pick the file you already have. Applier reads it on your phone and builds your profile: name, contact details, skills, last job. You check it, fix anything, and never type it again.',you:'Tap “Use Maya’s sample resume” on the phone.'},
+   {id:'goals',name:'Goals',h:'Say what you want.',p:'Choose the roles, a daily limit, and how much control you keep. The default is the safest one: Applier fills everything and you press Submit.',you:'Add a role, flip a switch, drag the limit.'},
+   {id:'find',name:'Find',h:'It looks where companies post jobs.',p:'Applier checks company job boards directly, then ranks what it finds against your resume. A green “Auto-apply” badge means Applier can fill that form for you.',you:'Tap Search, then pick a job and press Apply.'},
+   {id:'fill',name:'Fill',h:'It fills the form like you would.',p:'Applier opens the real application, reads every question and answers from your profile. When it is not sure, it stops and asks you once, then remembers the answer for next time.',you:'Press Start agent. Answer when it asks.'},
+   {id:'you',name:'You',h:'You make the final calls.',p:'CAPTCHAs, logins and legal agreements are always yours. You look over what was filled, then tap Submit. Nothing is sent before that.',you:'Tick the box, then submit.'},
+   {id:'track',name:'Track',h:'Everything is kept.',p:'Each application stores a copy of exactly what was sent, so “what did I tell them?” is one tap away. Applications that need you rise to the top.',you:'Scroll the list. Your new application is in Applied.'}
+  ];
+  var S={step:0,resume:false,roles:['Android Developer','Mobile Engineer'],remote:false,mode:'review',cap:10,eeo:false,job:null,applied:false,filled:false,token:0};
+  var JOBS=[
+   {id:'cb',co:'Coinbase',role:'Senior Software Engineer, Native Mobile',loc:'Remote · USA',score:88,tier:'Auto-apply',remote:true,src:'Greenhouse',why:'Matches Kotlin, Android SDK, Jetpack Compose'},
+   {id:'rh',co:'Robinhood',role:'Senior Android Engineer, Money Experience',loc:'Menlo Park, CA',score:84,tier:'Auto-apply',remote:false,src:'Greenhouse',why:'Matches Kotlin, Coroutines, Android SDK'},
+   {id:'rp',co:'Ramp',role:'Software Engineer, Android',loc:'New York, NY',score:79,tier:'Auto-apply',remote:false,src:'Ashby',why:'Matches Kotlin, Jetpack Compose'},
+   {id:'sp',co:'Spotify',role:'Mobile Engineer, Developer Tools',loc:'Remote · Americas',score:72,tier:'Auto-apply',remote:true,src:'Lever',why:'Matches Android SDK, CI/CD'},
+   {id:'tw',co:'Twitch',role:'Sr. Engineering Manager, Android',loc:'San Francisco, CA',score:58,tier:'Auto-apply',remote:false,src:'Greenhouse',why:'Leadership role, partial skills match'}
+  ];
+  S.job=JOBS[0];
+  var NAV=[['Home','M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],['Jobs','M4 7h16v12H4zM9 7V5h6v2'],['Applications','M5 4h14v16H5zM9 9h6M9 13h6'],['Profile','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'],['Settings','M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3']];
+  var NAV_ON=[3,1,1,3,4,2]; // which tab is highlighted per chapter
+  var NAVIDX={0:3,1:4,2:1,3:1,4:1,5:2};
+
+  /* ---------- chrome ---------- */
+  function renderChips(){
+    $('#chips').innerHTML=CH.map(function(c,i){return '<button class="chip'+(i<S.step?' done':'')+'" data-i="'+i+'"'+(i===S.step?' aria-current="step"':'')+'><b>'+(i<S.step?'✓':(i+1))+'</b>'+c.name+'</button>'}).join('');
+  }
+  function renderCopy(){
+    var c=CH[S.step];
+    $('#copy').innerHTML='<div class="eyebrow">Chapter '+(S.step+1)+' of '+CH.length+'</div><h2>'+c.h+'</h2><p>'+c.p+'</p><div class="you"><strong>Try it</strong><span>'+c.you+'</span></div>'+
+      '<div class="nav"><button class="btn ghost" id="prev"'+(S.step===0?' disabled':'')+'>Back</button><button class="btn" id="next">'+(S.step===CH.length-1?'Start over':'Next chapter')+'</button><span class="hint">or use ← → keys</span></div>';
+    $('#prev').onclick=function(){go(S.step-1)};$('#next').onclick=function(){go(S.step===CH.length-1?0:S.step+1)};
+  }
+  function renderNav(){
+    var on=NAVIDX[S.step];
+    $('#nb').innerHTML=NAV.map(function(n,i){return '<span class="'+(i===on?'on':'')+'"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+n[1]+'"/></svg></i>'+n[0]+'</span>'}).join('');
+  }
+  function go(i){
+    S.token++; i=Math.max(0,Math.min(CH.length-1,i)); S.step=i;
+    $$('.screen').forEach(function(s){s.classList.toggle('on',+s.dataset.s===i)});
+    renderChips();renderCopy();renderNav();
+    var sc=$('.screen.on'); if(sc) sc.scrollTop=0;
+    if(location.hash!=='#'+CH[i].id) history.replaceState(null,'','#'+CH[i].id);
+    enter[i]&&enter[i]();
+  }
+  $('#chips').addEventListener('click',function(e){var b=e.target.closest('.chip');if(b)go(+b.dataset.i)});
+  document.addEventListener('keydown',function(e){if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowRight')go(S.step+1);if(e.key==='ArrowLeft')go(S.step-1)});
+  addEventListener('hashchange',function(){var i=CH.findIndex(function(c){return '#'+c.id===location.hash});if(i>=0&&i!==S.step)go(i)});
+
+  /* ---------- 1 resume ---------- */
+  var PROFILE=[['Maya Chen','Name','👤'],['maya.chen@example.com','Email','✉'],['+1 512 555 0142','Phone','☎'],['Austin, TX','Location','⌖'],['Senior Android Engineer · Globex','Current role','💼']];
+  var SKILLS=['Kotlin','Jetpack Compose','Coroutines','Room','Android SDK','REST APIs','CI/CD','Firebase'];
+  async function readResume(){
+    var tk=++S.token; S.resume=true; $('#s0drop').hidden=true; $('#s0out').hidden=false; $('#s0rows').innerHTML=''; $('#s0skills').innerHTML=''; $('#s0status').textContent='Reading…';
+    for(var i=0;i<PROFILE.length;i++){ await sleep(380); if(tk!==S.token)return; var d=document.createElement('div'); d.className='row fade'; d.innerHTML='<span class="ico">'+PROFILE[i][2]+'</span><div class="t"><b>'+PROFILE[i][0]+'</b><span>'+PROFILE[i][1]+'</span></div>'; $('#s0rows').appendChild(d); }
+    for(var j=0;j<SKILLS.length;j++){ await sleep(120); if(tk!==S.token)return; var s=document.createElement('span'); s.className='pill pb fade'; s.textContent=SKILLS[j]; $('#s0skills').appendChild(s); }
+    $('#s0status').textContent='7 years of experience · 8 skills found';
+  }
+  $('#s0sample').onclick=readResume; $('#s0btn').onclick=readResume;
+
+  /* ---------- 2 goals ---------- */
+  function renderRoles(){ $('#s1roles').innerHTML=S.roles.map(function(r,i){return '<button class="pill pb" data-r="'+i+'" style="border:0" aria-label="Remove '+r+'">'+r+' ✕</button>'}).join('')||'<span class="hint" style="color:var(--p-dim)">Add at least one role</span>'; }
+  $('#s1roles').addEventListener('click',function(e){var b=e.target.closest('[data-r]');if(b){S.roles.splice(+b.dataset.r,1);renderRoles()}});
+  $('#s1add').addEventListener('keydown',function(e){if(e.key==='Enter'&&this.value.trim()){S.roles.push(this.value.trim());this.value='';renderRoles()}});
+  function sw(id,key){var b=$(id);b.onclick=function(){S[key]=!S[key];b.setAttribute('aria-checked',S[key])}}
+  sw('#s1remote','remote'); sw('#s1eeo','eeo');
+  $('#s1mode').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;$$('#s1mode button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});
+    $('#s1modeTxt').textContent=S.mode==='review'?'Applier fills everything, then waits for you. Recommended.':'Applier submits when every answer is confident. Anything unsure still stops and asks.';});
+  $('#s1cap').oninput=function(){S.cap=+this.value;$('#s1capv').textContent=this.value};
+
+  /* ---------- 3 find ---------- */
+  function ring(n){var c=n>=80?'var(--p-green)':n>=60?'var(--p-blue)':'var(--p-amber)',r=19,L=2*Math.PI*r;return '<div class="ring"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="'+r+'" fill="none" stroke="var(--p-card2)" stroke-width="5"/><circle cx="23" cy="23" r="'+r+'" fill="none" stroke="'+c+'" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+(L*n/100)+' '+L+'"/></svg><span>'+n+'</span></div>'}
+  function renderJobs(){
+    var list=JOBS.filter(function(j){return !S.remote||j.remote});
+    $('#s2list').innerHTML=list.map(function(j){return '<div class="pc fade'+(S.job.id===j.id?' sel':'')+'" data-j="'+j.id+'"><div class="line"><div style="min-width:0"><h4>'+j.role+'</h4><p>'+j.co+' · '+j.loc+'</p></div>'+ring(j.score)+'</div><p style="margin-top:8px">'+j.why+'</p><div class="tags"><span class="pill pn">'+j.src+'</span><span class="pill pg">'+j.tier+'</span>'+(j.remote?'<span class="pill pb">Remote</span>':'')+'</div>'+(S.job.id===j.id?'<button class="pbtn" data-apply="'+j.id+'">Apply</button>':'')+'</div>'}).join('');
+  }
+  $('#s2go').onclick=async function(){
+    var tk=++S.token, b=this; b.disabled=true; b.textContent='Searching…'; $('#s2list').innerHTML='';
+    $('#s2note').textContent='Checking company job boards…'; await sleep(900); if(tk!==S.token)return;
+    var n=S.remote?JOBS.filter(function(j){return j.remote}).length:JOBS.length;
+    $('#s2note').textContent=n+' jobs from 28 boards'; b.disabled=false; b.textContent='Search again'; renderJobs();
+  };
+  $('#s2list').addEventListener('click',function(e){
+    var a=e.target.closest('[data-apply]'); if(a){S.job=JOBS.find(function(j){return j.id===a.dataset.apply});S.filled=false;go(3);return}
+    var c=e.target.closest('[data-j]'); if(c){S.job=JOBS.find(function(j){return j.id===c.dataset.j});renderJobs()}
+  });
+
+  /* ---------- 4 fill ---------- */
+  var FIELDS=[['First name','Maya'],['Last name','Chen'],['Email','maya.chen@example.com'],['Phone','+1 512 555 0142'],['Location','Austin, TX, USA','w'],['Resume/CV','maya_chen_resume.docx','w'],['Visa sponsorship needed?','No','w'],['Why do you want to work here?','','w','ask']];
+  function formHtml(){return FIELDS.map(function(f,i){return '<div class="'+(f[2]||'')+'" id="ff'+i+'"><small>'+f[0]+'</small><em></em></div>'}).join('')}
+  function log(t,c){var l=$('#s3log');l.insertAdjacentHTML('beforeend','<div class="'+(c||'')+'">'+t+'</div>');while(l.children.length>6)l.removeChild(l.firstChild)}
+  function prepFill(){
+    $('#s3co').textContent=S.job.co; $('#s3role').textContent=S.job.role; $('#s3form').innerHTML=formHtml(); $('#s3log').innerHTML=''; $('#s3ask').hidden=true;
+    $('#s3state').className='pill pn'; $('#s3state').textContent='Ready'; var g=$('#s3go'); g.hidden=false; g.disabled=false; g.textContent='Start agent'; g.onclick=runAgent; S.filled=false;
+  }
+  async function typeInto(i,text,tk){var el=$('#ff'+i+' em'),box=$('#ff'+i);box.classList.add('active');for(var k=1;k<=text.length;k+=3){el.textContent=text.slice(0,k);await sleep(18);if(tk!==S.token)return false}el.textContent=text;box.classList.remove('active');box.classList.add('filled');return true}
+  async function runAgent(from){
+    var tk=++S.token; var g=$('#s3go'); g.hidden=true; $('#s3state').className='pill pb'; $('#s3state').textContent='Working…';
+    if(from!==5){log('Reading 8 questions…')}
+    for(var i=(from===5?7:0);i<FIELDS.length;i++){
+      var f=FIELDS[i];
+      if(f[3]==='ask'&&!S.answer){ var box=$('#ff'+i); box.classList.add('ask'); $('#s3state').className='pill pa'; $('#s3state').textContent='Needs you'; log('? '+f[0],'ask'); $('#s3ask').hidden=false; $('#s3q').textContent=f[0]; $('#s3ask').scrollIntoView({block:'nearest'}); return }
+      var val=f[3]==='ask'?S.answer:f[1];
+      log('✓ '+f[0]+': '+val.slice(0,28),'ok'); if(!await typeInto(i,val,tk))return; await sleep(120);
+    }
+    S.filled=true; $('#s3state').className='pill pg'; $('#s3state').textContent='All filled'; log('All questions answered. Ready for you.','ok');
+    g.hidden=false; g.textContent='Review and submit'; g.onclick=function(){go(4)};
+  }
+  $('#s3go').onclick=function(){runAgent()};
+  $('#s3save').onclick=function(){S.answer=$('#s3ans').value.trim()||'—';$('#s3ask').hidden=true;$('#ff7').classList.remove('ask');log('Saved your answer for next time','');runAgent(5)};
+
+  /* ---------- 5 you ---------- */
+  $('#s4cap').onclick=function(){var on=this.getAttribute('aria-pressed')!=='true';this.setAttribute('aria-pressed',on);this.textContent=on?'✓':'';$('#s4sub2').disabled=!on};
+  $('#s4sub2').onclick=function(){
+    S.applied=true;this.disabled=true;this.textContent='Submitted ✓';$('#s4sub').textContent='Applied to '+S.job.co;
+    var t=document.createElement('div');t.className='toast';t.textContent='Sent. A copy of every answer is saved in Applications.';$('.glass').appendChild(t);setTimeout(function(){t.remove();go(5)},1700);
+  };
+
+  /* ---------- 6 track ---------- */
+  function rowH(i,n,t,s,pill){return '<div class="row"><span class="ico">'+t[0]+'</span><div class="t"><b>'+t+'</b><span>'+s+'</span></div>'+pill+'</div>'}
+  function renderTrack(){
+    var a=[['Staff Software Engineer, Mobile','Stripe · 1 question for you','<span class="pill pa">Needs you</span>']];
+    var q=[['Senior Android Engineer, Event Contracts','Robinhood','<span class="pill pn">Queued</span>'],['Software Engineer, Android','Ramp','<span class="pill pn">Queued</span>']];
+    var d=[['Mobile Engineer, Developer Tools','Spotify · 12 answers sent','<span class="pill pg">Applied</span>']];
+    if(S.applied) d.unshift([S.job.role,S.job.co+' · 12 answers sent','<span class="pill pg">Applied</span>']);
+    function h(rows){return rows.map(function(r){return '<div class="row fade"><span class="ico">'+r[0][0]+'</span><div class="t"><b>'+r[0]+'</b><span>'+r[1]+'</span></div>'+r[2]+'</div>'}).join('')}
+    $('#s5a').innerHTML=h(a);$('#s5q').innerHTML=h(q);$('#s5d').innerHTML=h(d);$('#s5sub').textContent=(a.length+q.length+d.length)+' tracked';
+  }
+
+  /* ---------- table ---------- */
+  var T=[['Greenhouse','g','Works','Applier fills the form. You review and press Submit.'],['Lever','g','Works','Applier fills the form, then hands you the CAPTCHA and Submit.'],['Ashby','a','Found, fill unproven','Jobs are found and listed. Filling these forms is not tested yet.'],['Company career pages','a','Partly','Works when the page uses a standard job listing; the form itself may need you.'],['LinkedIn, Indeed','r','You apply','These sites forbid automated applying, so Applier does not touch them.']];
+  $('#tbl').innerHTML=T.map(function(r){return '<div class="tr"><strong>'+r[0]+'</strong><span class="tag '+r[1]+'">'+r[2]+'</span><span class="d">'+r[3]+'</span></div>'}).join('');
+
+  var enter={0:function(){}, 1:renderRoles, 2:function(){ $('#s2roles').textContent=S.roles.join(', ')||'No roles chosen'; $('#s2go').disabled=!S.roles.length; if(!$('#s2list').children.length){}else renderJobs() }, 3:prepFill, 4:function(){ $('#s4sum').textContent=(S.filled?'11 answers from your profile, 1 from you':'Run the agent in chapter 4 to fill the form first'); }, 5:renderTrack};
+  var start=CH.findIndex(function(c){return '#'+c.id===location.hash}); renderRoles(); go(start>=0?start:0);
+})();
+</script>
